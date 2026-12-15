@@ -7,6 +7,14 @@
 - 安卓端：纯 Java，无 Gradle、无 AndroidX，靠脚本直接调用 aapt2 / javac / d8 / zipalign / apksigner 构建
 - 网页端（PWA）：无框架的原生 JS，可以在 iPhone 上添加到主屏幕，也可以离线使用
 
+## 下载与在线使用
+
+- **网页版（在线）**：<https://loulege.github.io/DO/> — iPhone 用 Safari 打开后可「添加到主屏幕」，支持离线使用
+- **安卓安装包**：<https://github.com/loulege/DO/releases/latest>
+- **源码**：就在本仓库，也可以点 Code → Download ZIP
+
+安卓装好之后，以后更新直接在 App 里「设置 → 检查更新」完成。
+
 ## 功能
 
 - **首页**：今天日期 + 农历、灵光一现（随手记想法）、今日安排、最近目标、最近倒数日
