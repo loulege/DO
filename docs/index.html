@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DO</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DO">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F7F6F2">
+<meta name="color-scheme" content="light">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="native">
+<div id="bg"><div id="bgimg"></div></div>
+<div id="app">
+  <header><h1 id="title">首页</h1></header>
+  <div id="pager">
+    <div id="track">
+      <section class="page" id="p0"></section>
+      <section class="page" id="p1"></section>
+      <section class="page" id="p2"></section>
+      <section class="page" id="p3"></section>
+    </div>
+  </div>
+  <nav id="nav">
+    <button class="on">首页</button>
+    <button>日程</button>
+    <button>倒数日</button>
+    <button>设置</button>
+  </nav>
+  <button id="fab" aria-label="添加">✎</button>
+</div>
+<dialog id="dlg"></dialog>
+<script type="module" src="ui.js"></script>
+</body>
+</html>

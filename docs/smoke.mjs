@@ -1,0 +1,22 @@
+import { JSDOM } from 'jsdom';
+import fs from 'node:fs';
+const dom = new JSDOM(fs.readFileSync('index.html','utf8'), { url: 'https://x.test/', pretendToBeVisual: true });
+const { window } = dom;
+globalThis.window = window;
+globalThis.document = window.document;
+globalThis.localStorage = window.localStorage;
+globalThis.alert = m => { throw new Error('alert: ' + m); };
+window.scrollTo = () => {};
+await import('./ui.js');
+
+const q = s => document.querySelector(s);
+const pages = [0,1,2,3].map(i => q('#p' + i).innerHTML.length);
+console.log('四页内容长度:', pages.join(','));
+console.log('首页有今日安排:', q('#p0').innerHTML.includes('今日安排'));
+console.log('日程页:', q('#p1').innerHTML.includes('近期安排'));
+console.log('倒数日页:', q('#p2').innerHTML.includes('还在前面'));
+console.log('设置页:', q('#p3').innerHTML.includes('导出备份'));
+console.log('nav 数量:', document.querySelectorAll('#nav button').length);
+document.querySelectorAll('#nav button')[2].click();
+console.log('点倒数日 tab:', q('#title').textContent);
+console.log('FAB 隐藏(设置):', (() => { document.querySelectorAll('#nav button')[3].click(); return q('#fab').style.display; })());
