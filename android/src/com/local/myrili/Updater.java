@@ -9,18 +9,27 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** 应用内检查更新：读 version.json，下载安装包，交给系统安装。 */
+/**
+ * 应用内检查更新：两个更新源并重（不偏袒任何一个）。
+ * 1) 同时请求两边的 version.json，谁成功算谁；都成功取版本号更高的
+ * 2) 下载时两边一起下，谁先下完用谁
+ */
 public final class Updater {
 
-    public static final String BASE = "https://do-app-2647.surge.sh/";
+    public static final String[] BASES = {
+            "https://do-app-2647.surge.sh/",
+            "https://github.com/loulege/DO/releases/latest/download/"
+    };
+    /** 兼容旧用法：默认的网页地址。 */
+    public static final String BASE = BASES[0];
     public static final String APK_NAME = "DO-latest.apk";
+    private static final String VERSION_FILE = "version.json";
 
     public interface Cb {
         /** error 非空表示失败；否则看 hasNew */
@@ -33,85 +42,152 @@ public final class Updater {
         return remote > current;
     }
 
-    private static String get(String url) throws Exception {
+    private static byte[] fetch(String url) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(10000);
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(15000);
+        c.setInstanceFollowRedirects(true);
         c.setRequestProperty("Accept", "*/*");
         c.setRequestProperty("Connection", "close");
         try {
             int code = c.getResponseCode();
             if (code != 200) throw new IllegalStateException("HTTP " + code);
             InputStream in = c.getInputStream();
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
             byte[] buf = new byte[8192];
             int n;
             while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
             in.close();
-            return new String(bos.toByteArray(), "UTF-8");
+            return bos.toByteArray();
         } finally {
             c.disconnect();
         }
     }
 
     public static void check(final Activity a, final Cb cb) {
-        new Thread(new Runnable() {
-            public void run() {
-                try {
-                    String text = get(BASE + "version.json?t=" + System.currentTimeMillis());
-                    JSONObject o = new JSONObject(text);
-                    final int remote = o.optInt("versionCode", 0);
-                    final String name = o.optString("versionName", "");
-                    int current = a.getPackageManager()
-                            .getPackageInfo(a.getPackageName(), 0).versionCode;
-                    final boolean hasNew = newer(remote, current);
-                    a.runOnUiThread(new Runnable() {
-                        public void run() { cb.done(hasNew, name, null); }
-                    });
-                } catch (final Exception e) {
-                    a.runOnUiThread(new Runnable() {
-                        public void run() { cb.done(false, "", e.getClass().getSimpleName()); }
-                    });
+        final int count = BASES.length;
+        final Object lock = new Object();
+        final int[] done = {0};
+        final int[] bestCode = {-1};
+        final String[] bestName = {""};
+        final boolean[] anyOk = {false};
+        final String[] lastErr = {""};
+        final int current;
+        try {
+            current = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode;
+        } catch (Exception e) {
+            cb.done(false, "", "version");
+            return;
+        }
+
+        for (final String base : BASES) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        byte[] bytes = fetch(base + VERSION_FILE);
+                        JSONObject o = new JSONObject(new String(bytes, "UTF-8"));
+                        int code = o.optInt("versionCode", 0);
+                        String name = o.optString("versionName", "");
+                        synchronized (lock) {
+                            if (code > bestCode[0]) {
+                                bestCode[0] = code;
+                                bestName[0] = name;
+                            }
+                            if (code > 0) anyOk[0] = true;
+                        }
+                    } catch (final Exception e) {
+                        synchronized (lock) {
+                            lastErr[0] = e.getClass().getSimpleName();
+                        }
+                    } finally {
+                        synchronized (lock) {
+                            done[0]++;
+                            if (done[0] == count) {
+                                final boolean ok = anyOk[0];
+                                final boolean hasNew = ok && newer(bestCode[0], current);
+                                final String nm = bestName[0];
+                                final String err = ok ? null : lastErr[0];
+                                a.runOnUiThread(new Runnable() {
+                                    public void run() { cb.done(hasNew, nm, err); }
+                                });
+                            }
+                        }
+                    }
                 }
-            }
-        }, "do-update-check").start();
+            }, "do-update-check").start();
+        }
     }
 
     public static void download(final Activity a, final Cb cb) {
-        new Thread(new Runnable() {
-            public void run() {
-                try {
-                    URL url = new URL(BASE + APK_NAME);
-                    HttpURLConnection c = (HttpURLConnection) url.openConnection();
-                    c.setConnectTimeout(15000);
-                    c.setReadTimeout(30000);
-                    c.setRequestProperty("Accept", "*/*");
-                    int code = c.getResponseCode();
-                    if (code != 200) throw new IllegalStateException("HTTP " + code);
+        final Object lock = new Object();
+        final boolean[] finished = {false};
+        final int[] done = {0};
+        final String[] lastErr = {""};
 
-                    File dir = new File(a.getCacheDir(), "update");
-                    if (!dir.exists()) dir.mkdirs();
-                    final File apk = new File(dir, APK_NAME);
-                    InputStream in = c.getInputStream();
-                    FileOutputStream fo = new FileOutputStream(apk);
-                    byte[] buf = new byte[16384];
-                    int n;
-                    while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
-                    fo.flush();
-                    fo.close();
-                    in.close();
-                    c.disconnect();
+        for (final String base : BASES) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        URL url = new URL(base + APK_NAME);
+                        HttpURLConnection c = (HttpURLConnection) url.openConnection();
+                        c.setConnectTimeout(10000);
+                        c.setReadTimeout(30000);
+                        c.setInstanceFollowRedirects(true);
+                        c.setRequestProperty("Accept", "*/*");
+                        int code = c.getResponseCode();
+                        if (code != 200) throw new IllegalStateException("HTTP " + code);
 
-                    a.runOnUiThread(new Runnable() {
-                        public void run() { cb.done(true, "", null); }
-                    });
-                } catch (final Exception e) {
-                    a.runOnUiThread(new Runnable() {
-                        public void run() { cb.done(false, "", e.getClass().getSimpleName()); }
-                    });
+                        File dir = new File(a.getCacheDir(), "update");
+                        if (!dir.exists()) dir.mkdirs();
+                        File tmp = new File(dir, "dl-" + Math.abs(base.hashCode()) + ".apk");
+                        InputStream in = c.getInputStream();
+                        FileOutputStream fo = new FileOutputStream(tmp);
+                        byte[] buf = new byte[16384];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            synchronized (lock) {
+                                if (finished[0]) { fo.close(); in.close(); c.disconnect(); tmp.delete(); return; }
+                            }
+                            fo.write(buf, 0, n);
+                        }
+                        fo.flush();
+                        fo.close();
+                        in.close();
+                        c.disconnect();
+
+                        synchronized (lock) {
+                            if (finished[0]) { tmp.delete(); return; }
+                            finished[0] = true;
+                            File target = new File(dir, APK_NAME);
+                            if (target.exists()) target.delete();
+                            if (!tmp.renameTo(target)) {
+                                // 跨文件系统或失败：直接覆盖保存
+                                tmp.delete();
+                                throw new IllegalStateException("save");
+                            }
+                        }
+                        a.runOnUiThread(new Runnable() {
+                            public void run() { cb.done(true, "", null); }
+                        });
+                    } catch (final Exception e) {
+                        synchronized (lock) {
+                            lastErr[0] = e.getClass().getSimpleName();
+                            done[0]++;
+                            if (done[0] == BASES.length && !finished[0]) {
+                                finished[0] = true;
+                                a.runOnUiThread(new Runnable() {
+                                    public void run() { cb.done(false, "", lastErr[0]); }
+                                });
+                            }
+                        }
+                    } finally {
+                        synchronized (lock) {
+                            if (done[0] < BASES.length) done[0]++;
+                        }
+                    }
                 }
-            }
-        }, "do-update-download").start();
+            }, "do-update-download").start();
+        }
     }
 
     /** 调起系统安装界面；没有「安装未知应用」权限时先去授权。 */

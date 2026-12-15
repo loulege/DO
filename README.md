@@ -15,6 +15,15 @@
 
 安卓装好之后，以后更新直接在 App 里「设置 → 检查更新」完成。
 
+## 更新
+
+App 内「设置 → 检查更新」是双源并重：同时请求两个源，谁成功用谁、谁版本新用谁。
+
+- https://do-app-2647.surge.sh/
+- https://github.com/loulege/DO/releases/latest/download/
+
+每个 GitHub Release 需要固定附件 DO-latest.apk 和 version.json（android/github-release.sh 会自动上传）。
+
 ## 功能
 
 - **首页**：今天日期 + 农历、灵光一现（随手记想法）、今日安排、最近目标、最近倒数日
