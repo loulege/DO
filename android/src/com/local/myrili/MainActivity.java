@@ -79,6 +79,12 @@ public class MainActivity extends Activity implements Pages.Nav {
             refresh();
             Alarms.rescheduleAll(this);
         }
+        // 进软件就把通知栏里的待办清掉，直接在首页的待确认卡片里处理
+        try {
+            android.app.NotificationManager nm =
+                    (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancelAll();
+        } catch (Throwable ignored) {}
         rebindListener();
         Alarms.scheduleHeartbeat(this);
     }

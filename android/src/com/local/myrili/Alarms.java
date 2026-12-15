@@ -131,6 +131,12 @@ public class Alarms {
         }
     }
 
+    /** 软件里处理过某条待确认后，把它对应的通知也撤掉。 */
+    public static void cancelConfirm(Context c, String pendingId) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(confirmNotificationId(pendingId));
+    }
+
     public static int confirmNotificationId(String pendingId) {
         return 200000 + Math.abs(pendingId.hashCode()) % 500000;
     }
@@ -145,11 +151,13 @@ public class Alarms {
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
 
         Intent add = new Intent(c, ConfirmReceiver.class);
+        add.setFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         add.setAction(ConfirmReceiver.ACTION_CONFIRM);
         add.putExtra("id", pendingId);
         add.setData(android.net.Uri.parse("myrili://confirm/" + nid));
 
         Intent skip = new Intent(c, ConfirmReceiver.class);
+        skip.setFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         skip.setAction(ConfirmReceiver.ACTION_DISMISS);
         skip.putExtra("id", pendingId);
         skip.setData(android.net.Uri.parse("myrili://dismiss/" + nid));

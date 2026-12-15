@@ -151,14 +151,14 @@ public class Pages {
                 TextView ok = Ui.tv(a, "添加", 13, Ui.ACCENT, true);
                 ok.setPadding(dp(14), dp(6), dp(10), dp(6));
                 ok.setOnClickListener(new View.OnClickListener() {
-                    public void onClick(View v) { Pending.confirm(a, it.id); nav.reload(); }
+                    public void onClick(View v) { Pending.confirm(a, it.id); Alarms.cancelConfirm(a, it.id); nav.reload(); }
                 });
                 btns.addView(ok);
 
                 TextView no = Ui.tv(a, "不要", 13, Ui.MUTED, false);
                 no.setPadding(dp(10), dp(6), dp(6), dp(6));
                 no.setOnClickListener(new View.OnClickListener() {
-                    public void onClick(View v) { Pending.dismiss(a, it.id); nav.reload(); }
+                    public void onClick(View v) { Pending.dismiss(a, it.id); Alarms.cancelConfirm(a, it.id); nav.reload(); }
                 });
                 btns.addView(no);
                 wrap.addView(btns);
@@ -388,10 +388,10 @@ public class Pages {
                 .setTitle("待确认的日程")
                 .setMessage(it.title + "\n\n" + pendingMeta(it))
                 .setPositiveButton("添加", new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface d, int w) { Pending.confirm(a, it.id); nav.reload(); }
+                    public void onClick(DialogInterface d, int w) { Pending.confirm(a, it.id); Alarms.cancelConfirm(a, it.id); nav.reload(); }
                 })
                 .setNegativeButton("不要", new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface d, int w) { Pending.dismiss(a, it.id); nav.reload(); }
+                    public void onClick(DialogInterface d, int w) { Pending.dismiss(a, it.id); Alarms.cancelConfirm(a, it.id); nav.reload(); }
                 })
                 .setNeutralButton("关闭", null)
                 .show();
