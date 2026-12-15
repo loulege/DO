@@ -44,8 +44,8 @@ public final class Updater {
 
     private static byte[] fetch(String url) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(8000);
-        c.setReadTimeout(15000);
+        c.setConnectTimeout(5000);
+        c.setReadTimeout(8000);
         c.setInstanceFollowRedirects(true);
         c.setRequestProperty("Accept", "*/*");
         c.setRequestProperty("Connection", "close");
@@ -72,6 +72,7 @@ public final class Updater {
         final String[] bestName = {""};
         final boolean[] anyOk = {false};
         final String[] lastErr = {""};
+        final boolean[] replied = {false};
         final int current;
         try {
             current = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode;
@@ -79,6 +80,22 @@ public final class Updater {
             cb.done(false, "", "version");
             return;
         }
+        final android.os.Handler handler =
+                new android.os.Handler(android.os.Looper.getMainLooper());
+        // 任一个源先成功就先出结果；另一个 600ms 内如果报出更新的版本再改用它
+        final Runnable finish = new Runnable() {
+            public void run() {
+                synchronized (lock) {
+                    if (replied[0]) return;
+                    replied[0] = true;
+                    final boolean ok = anyOk[0];
+                    final boolean hasNew = ok && newer(bestCode[0], current);
+                    final String nm = bestName[0];
+                    final String err = ok ? null : lastErr[0];
+                    cb.done(hasNew, nm, err);
+                }
+            }
+        };
 
         for (final String base : BASES) {
             new Thread(new Runnable() {
@@ -89,28 +106,21 @@ public final class Updater {
                         int code = o.optInt("versionCode", 0);
                         String name = o.optString("versionName", "");
                         synchronized (lock) {
+                            boolean first = code > 0 && !anyOk[0];
                             if (code > bestCode[0]) {
                                 bestCode[0] = code;
                                 bestName[0] = name;
                             }
                             if (code > 0) anyOk[0] = true;
+                            done[0]++;
+                            if (first) handler.postDelayed(finish, 600);
+                            if (done[0] == count) handler.post(finish);
                         }
                     } catch (final Exception e) {
                         synchronized (lock) {
                             lastErr[0] = e.getClass().getSimpleName();
-                        }
-                    } finally {
-                        synchronized (lock) {
                             done[0]++;
-                            if (done[0] == count) {
-                                final boolean ok = anyOk[0];
-                                final boolean hasNew = ok && newer(bestCode[0], current);
-                                final String nm = bestName[0];
-                                final String err = ok ? null : lastErr[0];
-                                a.runOnUiThread(new Runnable() {
-                                    public void run() { cb.done(hasNew, nm, err); }
-                                });
-                            }
+                            if (done[0] == count) handler.post(finish);
                         }
                     }
                 }
