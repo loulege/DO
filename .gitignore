@@ -1,0 +1,28 @@
+# 构建产物
+out/
+out-test/
+out-dbg/
+dist/
+dist-out/
+*.apk
+*.apk.idsig
+*.dex
+*.zip
+
+# 签名密钥（不要提交）
+keystore.jks
+*.jks
+
+# 测试依赖
+tests/lib/*.jar
+
+# 网页版生成文件
+web/DO-latest.apk
+web/DO-android.apk
+web/apkdata.js
+web/version.json
+web/node_modules/
+web/CNAME
+
+# 杂项
+.DS_Store
