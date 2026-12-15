@@ -69,6 +69,7 @@ public class MainActivity extends Activity implements Pages.Nav {
         Alarms.rescheduleAll(this);
         askNotifyPermission();
         refresh();
+        autoCheckUpdate();
     }
 
     @Override
@@ -332,6 +333,43 @@ public class MainActivity extends Activity implements Pages.Nav {
     }
 
     // ---------------- Pages.Nav ----------------
+
+    /** 启动时静默检查一次更新；有新版本才弹窗。8 小时内不重复检查，同一版本一天只提醒一次。 */
+    private void autoCheckUpdate() {
+        final SharedPreferences sp = getSharedPreferences("app", MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        if (now - sp.getLong("lastAutoCheck", 0L) < 8L * 3600L * 1000L) return;
+        sp.edit().putLong("lastAutoCheck", now).apply();
+        Updater.check(this, new Updater.Cb() {
+            public void done(boolean hasNew, final String name, String error) {
+                if (error != null || !hasNew) return;
+                String today = java.time.LocalDate.now().toString();
+                if (name.equals(sp.getString("promptedVer", ""))
+                        && today.equals(sp.getString("promptedDay", ""))) {
+                    return;
+                }
+                sp.edit().putString("promptedVer", name).putString("promptedDay", today).apply();
+                String cur;
+                try {
+                    cur = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                } catch (Exception e) {
+                    cur = "";
+                }
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("发现新版本 " + name)
+                        .setMessage("当前版本 " + cur + "。\n\n现在更新吗？下载完成后会交给系统安装，数据不会丢。")
+                        .setPositiveButton("立即更新", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) { startUpdateDownload(); }
+                        })
+                        .setNegativeButton("以后再说", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) {
+                                toast("之后可以在 设置 → 检查更新 里更新");
+                            }
+                        })
+                        .show();
+            }
+        });
+    }
 
     public void doUpdate() {
         toast("正在检查更新…");
