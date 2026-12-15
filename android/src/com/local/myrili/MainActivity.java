@@ -87,6 +87,7 @@ public class MainActivity extends Activity implements Pages.Nav {
         } catch (Throwable ignored) {}
         rebindListener();
         Alarms.scheduleHeartbeat(this);
+        autoCheckUpdate();
     }
 
     /** 授权后服务可能没绑上，这里主动请求一次重连。 */
@@ -344,10 +345,11 @@ public class MainActivity extends Activity implements Pages.Nav {
     private void autoCheckUpdate() {
         final SharedPreferences sp = getSharedPreferences("app", MODE_PRIVATE);
         long now = System.currentTimeMillis();
-        if (now - sp.getLong("lastAutoCheck", 0L) < 8L * 3600L * 1000L) return;
-        sp.edit().putLong("lastAutoCheck", now).apply();
+        if (now - sp.getLong("lastAutoCheck", 0L) < 10L * 60L * 1000L) return;
         Updater.check(this, new Updater.Cb() {
             public void done(boolean hasNew, final String name, String error) {
+                // 只有检查成功才记时间，网络失败下次进来还能再试
+                if (error == null) sp.edit().putLong("lastAutoCheck", System.currentTimeMillis()).apply();
                 if (error != null || !hasNew) return;
                 String today = java.time.LocalDate.now().toString();
                 if (name.equals(sp.getString("promptedVer", ""))

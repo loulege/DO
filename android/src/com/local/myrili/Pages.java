@@ -344,7 +344,11 @@ public class Pages {
                 }));
 
         root.addView(sectionLabel("其他"));
-        root.addView(settingCard("检查更新", "应用内直接下载并安装新版本（需联网）",
+        String curVer = "";
+        try {
+            curVer = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
+        } catch (Exception ignored) {}
+        root.addView(settingCard("检查更新", "当前 " + curVer + " · 应用内直接下载并安装（需联网）",
                 new View.OnClickListener() {
                     public void onClick(View v) { nav.doUpdate(); }
                 }));
