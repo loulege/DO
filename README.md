@@ -7,9 +7,8 @@
 - 安卓端：纯 Java，无 Gradle、无 AndroidX，靠脚本直接调用 aapt2 / javac / d8 / zipalign / apksigner 构建
 - 网页端（PWA）：无框架的原生 JS，可以在 iPhone 上添加到主屏幕，也可以离线使用
 
-## 下载与在线使用
+## 下载与使用
 
-- **网页版（在线）**：<https://loulege.github.io/DO/> — iPhone 用 Safari 打开后可「添加到主屏幕」，支持离线使用
 - **安卓安装包**：<https://github.com/loulege/DO/releases/latest>
 - **源码**：就在本仓库，也可以点 Code → Download ZIP
 
@@ -56,7 +55,7 @@ App 内「设置 → 检查更新」是双源并重：同时请求两个源，�
 
 ## 网页版
 
-纯静态文件，放到任意 HTTPS 静态托管即可（GitHub Pages / Cloudflare Pages / surge）。
+纯静态文件，放到任意 HTTPS 静态托管即可（Cloudflare Pages / surge 等）。
 
     cd web
     python3 -m http.server 8080      # 本地预览
