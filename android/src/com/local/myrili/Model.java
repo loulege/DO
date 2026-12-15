@@ -21,6 +21,8 @@ public final class Model {
         public boolean remind = true;
         public ArrayList<Integer> weekdays = new ArrayList<Integer>();
         public HashSet<String> done = new HashSet<String>();
+        /** 最近一次打勾的日期（yyyy-MM-dd），用来判断「完成后第二天删除」。 */
+        public String doneDay = "";
 
         public LocalTime startT() {
             LocalTime t = Calc.time(start);
@@ -43,7 +45,13 @@ public final class Model {
         public boolean doneOn(LocalDate d) { return done.contains(d.toString()); }
 
         public void setDone(LocalDate d, boolean v) {
-            if (v) done.add(d.toString()); else done.remove(d.toString());
+            if (v) {
+                done.add(d.toString());
+                doneDay = LocalDate.now().toString();
+            } else {
+                done.remove(d.toString());
+                doneDay = "";
+            }
         }
     }
 

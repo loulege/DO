@@ -43,6 +43,7 @@ public final class JsonIO {
                 JSONArray dn = new JSONArray();
                 for (String d : s.done) dn.put(d);
                 o.put("done", dn);
+                o.put("doneDay", s.doneDay);
                 sa.put(o);
             }
             root.put("schedules", sa);
@@ -118,6 +119,7 @@ public final class JsonIO {
                 if (wd != null) for (int j = 0; j < wd.length(); j++) s.weekdays.add(wd.getInt(j));
                 JSONArray dn = o.optJSONArray("done");
                 if (dn != null) for (int j = 0; j < dn.length(); j++) s.done.add(dn.getString(j));
+                s.doneDay = o.optString("doneDay", "");
                 snap.schedules.add(s);
             }
         }

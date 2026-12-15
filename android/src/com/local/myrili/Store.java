@@ -105,6 +105,13 @@ public class Store {
         return JsonIO.toJson(schedules, countdowns, goals, flashes);
     }
 
+    /** 已完成的「只这一次」日程：完成后第二天自动删除，避免全部日程越堆越多。 */
+    public synchronized boolean purgeCompletedOnce(LocalDate today) {
+        boolean changed = Housekeeping.cleanup(schedules, today);
+        if (changed) save();
+        return changed;
+    }
+
     public synchronized void save() {
         try {
             String json = toJson();

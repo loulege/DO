@@ -76,6 +76,7 @@ public class MainActivity extends Activity implements Pages.Nav {
     protected void onResume() {
         super.onResume();
         if (store != null) {
+            try { store.purgeCompletedOnce(java.time.LocalDate.now()); } catch (Throwable ignored) {}
             refresh();
             Alarms.rescheduleAll(this);
         }

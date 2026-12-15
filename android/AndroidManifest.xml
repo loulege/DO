@@ -37,6 +37,7 @@
         <receiver android:name=".NotifyReceiver" android:exported="false"/>
         <receiver android:name=".DailyReceiver" android:exported="false"/>
         <receiver android:name=".ConfirmReceiver" android:exported="false"/>
+        <receiver android:name=".OverdueReceiver" android:exported="false"/>
         <receiver android:name=".WatchdogReceiver" android:exported="false"/>
         <service
             android:name=".NotifyListener"

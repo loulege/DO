@@ -24,6 +24,15 @@ public final class Plan {
         return Math.abs((scheduleId + "@" + day).hashCode()) % 1000000;
     }
 
+    /** 已完成的「只这一次」日程是否该清理：完成后的第二天删除。 */
+    public static boolean purgeable(Model.Schedule s, LocalDate today) {
+        if ("weekly".equals(s.repeat)) return false;
+        LocalDate d = s.dateD();
+        if (d == null || !s.doneOn(d)) return false;
+        LocalDate doneAt = Calc.date(s.doneDay);
+        return doneAt != null ? doneAt.isBefore(today) : d.isBefore(today);
+    }
+
     /** 从现在起 horizon 天内、还没到点、还没打勾、开着提醒的日程。 */
     public static ArrayList<Reminder> upcoming(Collection<Model.Schedule> all, LocalDateTime now, int horizonDays) {
         ArrayList<Reminder> out = new ArrayList<Reminder>();

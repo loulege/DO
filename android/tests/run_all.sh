@@ -24,6 +24,7 @@ echo "==== 编译测试 ===="
   src/com/local/myrili/RecentWindow.java \
   src/com/local/myrili/LunarData.java \
   src/com/local/myrili/Lunar.java \
+  src/com/local/myrili/Housekeeping.java \
   tests/com/local/myrili/tests/LogicTest.java \
   tests/com/local/myrili/tests/JsonTest.java \
   tests/com/local/myrili/tests/PlanTest.java \
@@ -37,10 +38,11 @@ echo "==== 编译测试 ===="
   tests/com/local/myrili/tests/TextLinesTest.java \
   tests/com/local/myrili/tests/NotifyInboxTest.java \
   tests/com/local/myrili/tests/RecentWindowTest.java \
-  tests/com/local/myrili/tests/LunarTest.java
+  tests/com/local/myrili/tests/LunarTest.java \
+  tests/com/local/myrili/tests/HousekeepingTest.java
 
 fails=0
-for t in LogicTest JsonTest PlanTest SnapshotTest TabsTest TextParseTest NotifyIngestTest DuplicatesTest ScheduleListTest CountdownParseTest TextLinesTest NotifyInboxTest RecentWindowTest LunarTest; do
+for t in LogicTest JsonTest PlanTest SnapshotTest TabsTest TextParseTest NotifyIngestTest DuplicatesTest ScheduleListTest CountdownParseTest TextLinesTest NotifyInboxTest RecentWindowTest LunarTest HousekeepingTest; do
   echo ""
   echo "==== $t ===="
   if "$JH/bin/java" -cp "out-test:$LIB" "com.local.myrili.tests.$t"; then :; else fails=$((fails+1)); fi

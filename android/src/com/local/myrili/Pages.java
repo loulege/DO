@@ -52,6 +52,8 @@ public class Pages {
     private final Activity a;
     private final Store st;
     private final Nav nav;
+    /** 逾期提示用色。 */
+    private static final int OVERDUE = 0xFFC0392B;
 
     public Pages(Activity a, Store st, Nav nav) {
         this.a = a;
@@ -114,6 +116,26 @@ public class Pages {
         sub.setPadding(0, dp(4), 0, dp(14));
         root.addView(big);
         root.addView(sub);
+
+        // 已逾期未完成的日程：首页也单独提醒一下
+        int odCount = 0;
+        for (Model.Schedule s : st.schedules) {
+            LocalDate d = s.dateD();
+            if (!"weekly".equals(s.repeat) && d != null && d.isBefore(today) && !s.doneOn(d)) odCount++;
+        }
+        if (odCount > 0) {
+            LinearLayout oc = Ui.card(a);
+            LinearLayout orow = Ui.row(a);
+            orow.setPadding(dp(4), dp(4), dp(4), dp(4));
+            orow.addView(Ui.tv(a, "⚠ " + odCount + " 条日程已逾期未完成", 14, OVERDUE, true));
+            orow.addView(Ui.spacer(a));
+            orow.addView(Ui.tv(a, "查看 ›", 13, Ui.ACCENT, false));
+            orow.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { nav.openAllSchedules(); }
+            });
+            oc.addView(orow);
+            root.addView(oc);
+        }
 
         // ---- 灵光一现：随手记下冒出来的想法 ----
         root.addView(flashCard(today));
@@ -608,6 +630,21 @@ public class Pages {
         head.addView(all);
         root.addView(head);
 
+        int odN = Housekeeping.overdue(st.schedules, today).size();
+        if (odN > 0) {
+            LinearLayout oc = Ui.card(a);
+            LinearLayout orow = Ui.row(a);
+            orow.setPadding(dp(4), dp(4), dp(4), dp(4));
+            orow.addView(Ui.tv(a, "⚠ " + odN + " 条日程已逾期未完成", 14, OVERDUE, true));
+            orow.addView(Ui.spacer(a));
+            orow.addView(Ui.tv(a, "查看 ›", 13, Ui.ACCENT, false));
+            orow.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { nav.openAllSchedules(); }
+            });
+            oc.addView(orow);
+            root.addView(oc);
+        }
+
         ArrayList<Model.Occurrence> list = Model.upcoming(st.schedules, today, now, 8);
         if (list.isEmpty()) {
             LinearLayout card = Ui.card(a);
@@ -658,6 +695,20 @@ public class Pages {
         LinearLayout root = column();
         final LocalDate today = LocalDate.now();
 
+        // 已完成的「只这一次」日程：完成后的第二天自动删除
+        st.purgeCompletedOnce(today);
+
+        ArrayList<Model.Schedule> overdue = new ArrayList<Model.Schedule>();
+        ArrayList<Model.Schedule> all = new ArrayList<Model.Schedule>();
+        for (Model.Schedule s : st.schedules) {
+            LocalDate d = s.dateD();
+            if (!"weekly".equals(s.repeat) && d != null && d.isBefore(today) && !s.doneOn(d)) {
+                overdue.add(s);
+            } else {
+                all.add(s);
+            }
+        }
+
         if (st.schedules.isEmpty()) {
             LinearLayout card = Ui.card(a);
             card.addView(empty("还没有日程", "点右上角 ＋ 添加一条"));
@@ -665,7 +716,30 @@ public class Pages {
             return page(root);
         }
 
-        ArrayList<Model.Schedule> all = new ArrayList<Model.Schedule>(st.schedules);
+        // ---- 已逾期未完成：单独一块放最上面，更醒目 ----
+        if (!overdue.isEmpty()) {
+            Collections.sort(overdue, new Comparator<Model.Schedule>() {
+                public int compare(Model.Schedule x, Model.Schedule y) {
+                    return x.dateD().compareTo(y.dateD());
+                }
+            });
+            LinearLayout card = Ui.card(a);
+            LinearLayout head = Ui.row(a);
+            head.addView(Ui.tv(a, "⚠ 已逾期", 16, OVERDUE, true));
+            head.addView(Ui.spacer(a));
+            head.addView(Ui.tv(a, overdue.size() + " 条未完成", 12, OVERDUE, false));
+            card.addView(head);
+            card.addView(Ui.gap(a, 6));
+            for (int i = 0; i < overdue.size(); i++) {
+                Model.Schedule s = overdue.get(i);
+                card.addView(overdueRow(s, today));
+                if (i < overdue.size() - 1) card.addView(Ui.hline(a, 6));
+            }
+            root.addView(card);
+        }
+
+        if (all.isEmpty()) return page(root);
+
         Collections.sort(all, new Comparator<Model.Schedule>() {
             public int compare(Model.Schedule x, Model.Schedule y) {
                 LocalDate dx = Model.nextDate(x, today);
@@ -689,6 +763,49 @@ public class Pages {
         }
         root.addView(card);
         return page(root);
+    }
+
+    /** 逾期的未完成日程行：显示逾期天数，右边可直接打勾完成。 */
+    private View overdueRow(final Model.Schedule s, final LocalDate today) {
+        LinearLayout r = Ui.row(a);
+        r.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        LinearLayout mid = column();
+        mid.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView title = Ui.tv(a, s.title, 15, Ui.TEXT, true);
+        title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        mid.addView(title);
+
+        final LocalDate d = s.dateD();
+        long days = java.time.temporal.ChronoUnit.DAYS.between(d, today);
+        String when = "原定 " + Calc.mdCn(d) + " " + Calc.hm(s.startT())
+                + (s.endT().isAfter(s.startT()) ? "–" + Calc.hm(s.endT()) : "")
+                + " · 逾期 " + days + " 天";
+        TextView meta = Ui.tv(a, when, 11, OVERDUE, false);
+        meta.setPadding(0, dp(3), 0, 0);
+        mid.addView(meta);
+        r.addView(mid);
+
+        final TextView ck = Ui.check(a, false);
+        ck.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                s.setDone(d, true);
+                st.save();
+                Alarms.rescheduleAll(a);
+                nav.reload();
+            }
+        });
+        r.addView(ck);
+
+        r.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Dialogs.schedule(a, st, s, new Runnable() {
+                    public void run() { nav.reload(); }
+                });
+            }
+        });
+        return r;
     }
 
     private View allRow(final Model.Schedule s, LocalDate next, LocalDate today) {
@@ -717,6 +834,7 @@ public class Pages {
             if (next.isBefore(today)) when += " · 已过 " + Calc.mdCn(next);
             else if (next.equals(today)) when += " · 今天";
             else when += " · 下次 " + Calc.mdCn(next);
+            if (s.doneOn(next)) when += " · 已完成";
         }
         TextView meta = Ui.tv(a, when, 11, Ui.FAINT, false);
         meta.setPadding(0, dp(3), 0, 0);

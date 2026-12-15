@@ -2,7 +2,7 @@
 # 结构测试：检查打出来的 APK 是否真的具备 PRD 要求的能力
 set -e
 cd /root/workspace/dayapp
-APK="DO.apk"
+APK="我的日子.apk"
 BT=/root/android-sdk/build-tools/34.0.0
 AAPT2=/root/workspace/android-build/bin/aapt2
 fail=0

@@ -109,6 +109,8 @@ public class Alarms {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, rAt, dpi);
         }
 
+        scheduleOverdue(c);
+
         sp.edit().putStringSet(KEY_RC, book).apply();
     }
 
@@ -135,6 +137,32 @@ public class Alarms {
     public static void cancelConfirm(Context c, String pendingId) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(confirmNotificationId(pendingId));
+    }
+
+    public static final String ACTION_OVERDUE = "com.local.myrili.OVERDUE";
+
+    private static PendingIntent overduePi(Context c) {
+        Intent i = new Intent(c, OverdueReceiver.class);
+        i.setAction(ACTION_OVERDUE);
+        i.setData(android.net.Uri.parse("myrili://overdue"));
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(c, 999997, i, flags);
+    }
+
+    /** 每天 9:00 检查一次有没有逾期未完成的日程，有就提醒。 */
+    public static void scheduleOverdue(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime at = LocalDateTime.of(now.toLocalDate(), LocalTime.of(9, 0));
+        if (!at.isAfter(now)) at = at.plusDays(1);
+        long ms = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        try {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, overduePi(c));
+        } catch (SecurityException e) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, overduePi(c));
+        }
     }
 
     public static int confirmNotificationId(String pendingId) {
