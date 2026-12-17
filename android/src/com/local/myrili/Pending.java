@@ -18,6 +18,10 @@ public final class Pending {
         public String end = "10:00";
         public String repeat = "once";
         public ArrayList<Integer> weekdays = new ArrayList<Integer>();
+        /** 通知原文（完整消息） */
+        public String raw = "";
+        /** 来源，如「微信 · 张三」 */
+        public String source = "";
     }
 
     private static final String PREF = "notify";
@@ -48,6 +52,8 @@ public final class Pending {
                 it.repeat = o.optString("repeat", "once");
                 JSONArray wd = o.optJSONArray("weekdays");
                 if (wd != null) for (int j = 0; j < wd.length(); j++) it.weekdays.add(wd.getInt(j));
+                it.raw = o.optString("raw", "");
+                it.source = o.optString("source", "");
                 out.add(it);
             }
         } catch (Exception ignored) {}
@@ -78,6 +84,8 @@ public final class Pending {
                 JSONArray wd = new JSONArray();
                 for (Integer d : x.weekdays) wd.put(d.intValue());
                 o.put("weekdays", wd);
+                o.put("raw", x.raw);
+                o.put("source", x.source);
                 arr.put(o);
             }
             write(c, arr.toString());
@@ -101,6 +109,8 @@ public final class Pending {
                 JSONArray wd = new JSONArray();
                 for (Integer d : x.weekdays) wd.put(d.intValue());
                 o.put("weekdays", wd);
+                o.put("raw", x.raw);
+                o.put("source", x.source);
                 arr.put(o);
             }
             write(c, arr.toString());

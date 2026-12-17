@@ -79,6 +79,23 @@ public class NotifyIngestTest {
         check("没记过的不算重复", !NotifyIngest.isDuplicate(new ArrayList<String>(Arrays.asList("abc")), k1));
         check("空列表不崩", !NotifyIngest.isDuplicate(new ArrayList<String>(), k1));
 
+        // 来源与完整消息
+        check("私聊来源", "微信 · 张三".equals(
+                NotifyIngest.sourceLabel("com.tencent.mm", "张三", "明天三点开会")));
+        check("群聊来源带发送人", "微信 · 家庭群（张三）".equals(
+                NotifyIngest.sourceLabel("com.tencent.mm", "家庭群", "张三: 明天三点开会")));
+        check("群聊同一个人不重复", "微信 · 张三".equals(
+                NotifyIngest.sourceLabel("com.tencent.mm", "张三", "张三: 明天三点开会")));
+        check("短信来源", "短信 · 10086".equals(
+                NotifyIngest.sourceLabel("com.android.mms", "10086", "明天三点开会")));
+        check("没有标题时退回发送人", "微信 · 张三".equals(
+                NotifyIngest.sourceLabel("com.tencent.mm", "", "张三: 明天三点开会")));
+        check("都没有就只写微信", "微信".equals(
+                NotifyIngest.sourceLabel("com.tencent.mm", "", "明天三点开会")));
+        check("时间不是人名", "".equals(NotifyIngest.senderOf("12:30 开会")));
+        check("完整消息去掉条数", "张三: 明天三点开会".equals(
+                NotifyIngest.fullText("[2条]张三: 明天三点开会")));
+
         System.out.println("通过 " + passed + " 项，失败 " + failures.size() + " 项");
         for (String f : failures) System.out.println("  ✗ " + f);
         if (!failures.isEmpty()) System.exit(1);

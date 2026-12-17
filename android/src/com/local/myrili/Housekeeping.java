@@ -25,7 +25,7 @@ public final class Housekeeping {
         boolean changed = false;
         for (int i = list.size() - 1; i >= 0; i--) {
             Model.Schedule s = list.get(i);
-            if (Plan.purgeable(s, today)) {
+            if (purgeable(s, today)) {
                 list.remove(i);
                 changed = true;
                 continue;
@@ -33,6 +33,15 @@ public final class Housekeeping {
             if (pruneDone(s, today)) changed = true;
         }
         return changed;
+    }
+
+    /** 已完成的「只这一次」日程是否该清理：完成后的第二天删除。 */
+    public static boolean purgeable(Model.Schedule s, LocalDate today) {
+        if ("weekly".equals(s.repeat)) return false;
+        LocalDate d = s.dateD();
+        if (d == null || !s.doneOn(d)) return false;
+        LocalDate doneAt = Calc.date(s.doneDay);
+        return doneAt != null ? doneAt.isBefore(today) : d.isBefore(today);
     }
 
     private static boolean pruneDone(Model.Schedule s, LocalDate keepFrom) {

@@ -42,6 +42,43 @@ public final class NotifyIngest {
         return s.trim();
     }
 
+
+    /** 展示用的完整消息：去掉「[2条]」，保留「发送者: 」前缀。 */
+    public static String fullText(String raw) {
+        if (raw == null) return "";
+        return raw.trim().replaceAll("^\\[?\\d+条\\]?\\s*", "").trim();
+    }
+
+    /** 从「张三: 明天开会」里取出张三；不是人名就返回空串。 */
+    public static String senderOf(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim().replaceAll("^\\[?\\d+条\\]?\\s*", "");
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^([^:：]{1,24})[:：]\\s*\\S.*$").matcher(s);
+        if (!m.matches()) return "";
+        String who = m.group(1).trim();
+        if (who.matches("^[\\d\\s:：]+$")) return "";
+        return who;
+    }
+
+    /** 来源说明：微信 · 张三 / 微信 · 家庭群（张三）/ 短信 · 10086。 */
+    public static String sourceLabel(String pkg, String title, String raw) {
+        boolean wechat = PKG_WECHAT.equals(pkg);
+        String base = wechat ? "微信" : "短信";
+        String t = title == null ? "" : title.trim();
+        String sender = senderOf(raw);
+        String who;
+        if (wechat) {
+            if (t.length() == 0) who = sender;
+            else if (sender.length() > 0 && !sender.equals(t)) who = t + "（" + sender + "）";
+            else who = t;
+        } else {
+            who = t.length() > 0 ? t : sender;
+        }
+        if (who.length() == 0) return base;
+        return base + " · " + who;
+    }
+
     /** 这个来源要不要处理。 */
     public static boolean allow(String pkg, boolean wechatOn, String smsPkg) {
         if (pkg == null) return false;

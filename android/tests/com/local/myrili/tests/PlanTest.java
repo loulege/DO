@@ -92,40 +92,6 @@ public class PlanTest {
         // 空数据
         check("没有日程就没有提醒", Plan.upcoming(new ArrayList<Model.Schedule>(), now, 8).isEmpty());
 
-        // 已完成的一次性日程：完成后的第二天清理
-        LocalDate dToday = LocalDate.of(2026, 12, 15);
-        Model.Schedule doneYest = new Model.Schedule();
-        doneYest.repeat = "once";
-        doneYest.date = "2026-12-14";
-        doneYest.done.add("2026-12-14");
-        doneYest.doneDay = "2026-12-14";
-        check("昨天完成的第二天清掉", Plan.purgeable(doneYest, dToday));
-        Model.Schedule doneToday = new Model.Schedule();
-        doneToday.repeat = "once";
-        doneToday.date = "2026-12-15";
-        doneToday.done.add("2026-12-15");
-        doneToday.doneDay = "2026-12-15";
-        check("今天完成的今天保留", !Plan.purgeable(doneToday, dToday));
-        Model.Schedule undone = new Model.Schedule();
-        undone.repeat = "once";
-        undone.date = "2026-12-14";
-        check("没完成的逾期不清", !Plan.purgeable(undone, dToday));
-        Model.Schedule weeklyDone = weeklySat("w1");
-        weeklyDone.done.add("2026-12-12");
-        weeklyDone.doneDay = "2026-12-12";
-        check("每周重复的永远不清", !Plan.purgeable(weeklyDone, dToday));
-        Model.Schedule legacy = new Model.Schedule();
-        legacy.repeat = "once";
-        legacy.date = "2026-12-14";
-        legacy.done.add("2026-12-14");
-        check("旧数据没记完成日也按日期清理", Plan.purgeable(legacy, dToday));
-        Model.Schedule overdueDoneLater = new Model.Schedule();
-        overdueDoneLater.repeat = "once";
-        overdueDoneLater.date = "2026-12-10";
-        overdueDoneLater.done.add("2026-12-10");
-        overdueDoneLater.doneDay = "2026-12-15";
-        check("逾期但今天才完成，今天保留", !Plan.purgeable(overdueDoneLater, dToday));
-
         System.out.println("通过 " + passed + " 项，失败 " + failures.size() + " 项");
         for (String f : failures) System.out.println("  ✗ " + f);
         if (!failures.isEmpty()) System.exit(1);

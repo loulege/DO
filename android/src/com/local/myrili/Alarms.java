@@ -170,7 +170,8 @@ public class Alarms {
     }
 
     /** 识别到日程但还没入库：弹一条带「添加 / 不要」的通知。 */
-    public static void showConfirm(Context c, String pendingId, String title, String whenText) {
+    public static void showConfirm(Context c, String pendingId, String title, String whenText,
+                                   String raw, String source) {
         ensureChannel(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
@@ -199,10 +200,14 @@ public class Alarms {
 
         android.graphics.drawable.Icon icon =
                 android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_small);
+        String full = raw == null || raw.length() == 0 ? title : raw;
         Notification n = new Notification.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_small)
                 .setContentTitle("识别到日程，等你确认")
-                .setContentText(title + " · " + whenText)
+                .setContentText(full)
+                .setSubText(source == null || source.length() == 0 ? null : "来源：" + source)
+                .setStyle(new Notification.BigTextStyle()
+                        .bigText(full + "\n识别为：" + title + " · " + whenText))
                 .addAction(new Notification.Action.Builder(icon, "添加", pa).build())
                 .addAction(new Notification.Action.Builder(icon, "不要", ps).build())
                 .setAutoCancel(true)

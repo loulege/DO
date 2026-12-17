@@ -156,12 +156,15 @@ public class Pages {
                 wrap.setOrientation(LinearLayout.VERTICAL);
                 wrap.setPadding(dp(4), dp(10), dp(4), dp(6));
 
-                TextView t = Ui.tv(a, it.title, 15, Ui.TEXT, true);
-                t.setMaxLines(2);
+                String shown = it.raw == null || it.raw.length() == 0 ? it.title : it.raw;
+                TextView t = Ui.tv(a, shown, 15, Ui.TEXT, true);
+                t.setMaxLines(3);
                 t.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 wrap.addView(t);
 
-                TextView meta = Ui.tv(a, pendingMeta(it), 11, Ui.FAINT, false);
+                String metaStr = (it.source == null || it.source.length() == 0 ? "" : it.source + " · ")
+                        + "识别为 " + pendingMeta(it);
+                TextView meta = Ui.tv(a, metaStr, 11, Ui.FAINT, false);
                 meta.setPadding(0, dp(3), 0, 0);
                 wrap.addView(meta);
 

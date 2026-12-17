@@ -87,6 +87,12 @@ public class NotifyListener extends NotificationListenerService {
                     + "（" + (firstRaw.length() > 16 ? firstRaw.substring(0, 16) + "…" : firstRaw) + "）");
         } catch (Throwable ignored) {}
 
+        String chatTitle = "";
+        {
+            CharSequence tv = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+            if (tv != null) chatTitle = tv.toString();
+        }
+
         LocalDate today = LocalDate.now();
         LocalTime now = LocalTime.now();
         ArrayList<NotifyInbox.Candidate> list = NotifyInbox.extract(raw, today, now);
@@ -101,7 +107,10 @@ public class NotifyListener extends NotificationListenerService {
                 NotifyLog.add(this, "系统重复推送，跳过", c.content);
                 continue;
             }
-            dispose(c, today, now, source);
+            String rawFull = NotifyIngest.fullText(c.raw);
+            if (rawFull.length() == 0) rawFull = c.content;
+            String from = NotifyIngest.sourceLabel(pkg, chatTitle, c.raw);
+            dispose(c, today, now, source, rawFull, from);
         }
     }
 
@@ -145,7 +154,8 @@ public class NotifyListener extends NotificationListenerService {
     }
 
     /** 一条候选：日程里没有重复的，交给用户确认。 */
-    private void dispose(NotifyInbox.Candidate c, LocalDate today, LocalTime now, String source) {
+    private void dispose(NotifyInbox.Candidate c, LocalDate today, LocalTime now, String source,
+                         String rawFull, String from) {
         TextParser.Draft d = c.draft;
         if (d == null || d.start == null) {
             NotifyLog.add(this, "解析失败", c.content);
@@ -191,8 +201,10 @@ public class NotifyListener extends NotificationListenerService {
             it.end = s.end;
             it.repeat = s.repeat;
             it.weekdays.addAll(s.weekdays);
+            it.raw = rawFull == null ? "" : rawFull;
+            it.source = from == null ? "" : from;
             String pid = Pending.add(this, it);
-            Alarms.showConfirm(this, pid, s.title, when);
+            Alarms.showConfirm(this, pid, s.title, when, it.raw, it.source);
             NotifyLog.add(this, "等你确认 " + when, c.content);
             return;
         }
